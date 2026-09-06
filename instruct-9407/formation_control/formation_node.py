@@ -22,23 +22,6 @@ if str(_HERE) not in sys.path:
 
 from controller import ControlGains, DEFAULT_R, FormationLaw, slot_from_name, slot_xy  # noqa: E402
 from event_trigger import EventTrigger, EventTriggerConfig  # noqa: E402
-from peer_stop import PeerStop, PeerStopConfig  # noqa: E402
-
-
-def _as_bool(v) -> bool:
-    if isinstance(v, bool):
-        return v
-    return str(v).strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _parse_id_list(raw: str) -> tuple[int, ...]:
-    out: list[int] = []
-    for part in str(raw or "").replace(";", ",").split(","):
-        part = part.strip()
-        if not part:
-            continue
-        out.append(int(part))
-    return tuple(out)
 
 
 def _yaw_from_quat(q) -> float:
@@ -92,21 +75,6 @@ class FormationNode:
             err_eps_m=float(rospy.get_param("~tx_err_eps", 0.05)),
         )
         self.trigger = EventTrigger(et_cfg)
-        self.peer_stop_en = _as_bool(rospy.get_param("~peer_stop", True))
-        self.peer_stop = PeerStop(
-            PeerStopConfig(
-                body_width_m=float(rospy.get_param("~body_width_m", 0.416)),
-                stop_mult=float(rospy.get_param("~peer_stop_mult", 1.5)),
-                clear_margin_m=float(rospy.get_param("~peer_clear_margin_m", 0.15)),
-                ema_alpha=float(rospy.get_param("~peer_ema_alpha", 0.3)),
-                enter_n=int(rospy.get_param("~peer_enter_n", 5)),
-                exit_n=int(rospy.get_param("~peer_exit_n", 10)),
-                leader_id=int(rospy.get_param("~uwb_leader_id", 0)),
-                peer_ids=_parse_id_list(str(rospy.get_param("~uwb_peer_ids", ""))),
-            )
-        )
-        self._peer_status = self.peer_stop.update([], 0.0)
-        self._last_peers_mono = 0.0
         self._px = self._py = None
         self._yaw = 0.0
         self._last_pose_t = 0.0
@@ -127,7 +95,6 @@ class FormationNode:
         self.pub_tx_flag = rospy.Publisher("/formation/tx_trigger", Bool, queue_size=10)
         self.pub_dbg = rospy.Publisher("/formation/debug", String, queue_size=5)
         self.pub_rate = rospy.Publisher("/formation/tx_rate_hz", Float32, queue_size=5)
-        self.pub_peer_stop = rospy.Publisher("/formation/peer_stop", Bool, queue_size=5)
 
         rospy.Subscriber(
             str(rospy.get_param("~relative_pose_topic", "/relative_ekf/pose")),
@@ -147,19 +114,12 @@ class FormationNode:
             self._leader_odom_cb,
             queue_size=10,
         )
-        rospy.Subscriber(
-            str(rospy.get_param("~uwb_peers_topic", "/uwb/peers")),
-            String,
-            self._uwb_peers_cb,
-            queue_size=10,
-        )
 
         rate = float(rospy.get_param("~control_rate", 20.0))
         self._dt_nom = 1.0 / max(rate, 1.0)
         self._timer = rospy.Timer(rospy.Duration(self._dt_nom), self._tick)
         rospy.loginfo(
-            "formation_control id=%s slot=%s r/bearing=%.2fm/%.1fdeg des=(%.3f,%.3f) "
-            "cmd=%s vmax=%.2f wmax=%.2f peer_stop=%s stop_m=%.3f",
+            "formation_control id=%s slot=%s r/bearing=%.2fm/%.1fdeg des=(%.3f,%.3f) cmd=%s vmax=%.2f wmax=%.2f",
             self.robot_id,
             self.slot,
             math.hypot(self.des_x, self.des_y),
@@ -169,8 +129,6 @@ class FormationNode:
             self.enable_cmd,
             gains.v_max,
             gains.w_max,
-            self.peer_stop_en,
-            self.peer_stop.stop_m,
         )
 
     def _rel_pose_cb(self, msg: PoseStamped) -> None:
@@ -190,35 +148,14 @@ class FormationNode:
         self._last_leader_t = rospy.Time.now().to_sec()
         self._have_leader_v = True
 
-    def _uwb_peers_cb(self, msg: String) -> None:
-        if not self.peer_stop_en:
-            return
-        try:
-            data = json.loads(msg.data)
-        except (TypeError, ValueError, json.JSONDecodeError):
-            return
-        nodes = []
-        for it in data.get("nodes") or []:
-            try:
-                nodes.append((int(it["id"]), float(it["d"])))
-            except (KeyError, TypeError, ValueError):
-                continue
-        self._peer_status = self.peer_stop.update(nodes, time.monotonic())
-        self._last_peers_mono = time.monotonic()
-
     def _tick(self, _evt) -> None:
         now_m = time.monotonic()
         dt = min(0.2, max(1e-3, now_m - self._last_tick_mono))
         self._last_tick_mono = now_m
-        if self.peer_stop_en and (now_m - self._last_peers_mono) > self.peer_stop.cfg.stale_s:
-            self._peer_status = self.peer_stop.update([], now_m)
         if self._px is None or self._py is None:
             return
         now = rospy.Time.now().to_sec()
         hold = (now - self._last_pose_t) > self.pose_timeout
-        peer_hit = bool(self.peer_stop_en and self._peer_status.blocked)
-        if peer_hit:
-            hold = True
         v_leader = 0.0
         if self._have_leader_v and (now - self._last_leader_t) <= self.leader_timeout:
             v_leader = self._v_leader
@@ -227,16 +164,11 @@ class FormationNode:
         self.pub_err.publish(Float32(data=out.err))
         self.pub_err_ratio.publish(Float32(data=out.err_ratio))
         self.pub_angle_err.publish(Float32(data=math.degrees(out.ang_err)))
-        self.pub_peer_stop.publish(Bool(data=peer_hit))
 
         if self.enable_cmd:
             tw = Twist()
-            if peer_hit:
-                tw.linear.x = 0.0
-                tw.angular.z = 0.0
-            else:
-                tw.linear.x = out.v
-                tw.angular.z = out.w
+            tw.linear.x = out.v
+            tw.angular.z = out.w
             self.pub_cmd.publish(tw)
 
         des_yaw = math.atan2(self.des_y, self.des_x)
@@ -288,10 +220,6 @@ class FormationNode:
             "v_leader": round(v_leader, 3),
             "leader_still": abs(v_leader) <= self.law.gains.v_leader_still_eps,
             "hold": hold,
-            "peer_stop": peer_hit,
-            "peer_id": self._peer_status.reason_id,
-            "peer_d": self._peer_status.d_filt,
-            "peer_stop_m": round(self._peer_status.stop_m, 3),
             "enable_cmd": self.enable_cmd,
             "v_max": round(self.law.gains.v_max, 3),
             "w_max": round(self.law.gains.w_max, 3),

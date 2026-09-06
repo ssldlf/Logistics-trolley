@@ -43,7 +43,7 @@ class MultiClassTracker:
     max_miss: int = 12
     _next_id: int = 1
     _tracks: dict = field(default_factory=dict)
-
+#  没有运动预测，对「推框显示」有局限,不更新距离、角度，不影响相对定位，主要用于「跟踪显示」和「丢检保持」。   
     def update(
         self,
         class_name: str,

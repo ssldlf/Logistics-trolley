@@ -54,7 +54,7 @@ roslaunch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch
 bash ~/logisticsTrolley/leader_bridge/start_carA.sh
 ```
 
-默认订 `/odom`、`/imu`，UDP 单播到 `10.1.1.117,10.1.1.118,10.1.1.119:25100`（从机没开也不影响）。
+默认订 `/odom`、`/imu`，UDP 单播到 `10.1.1.117:25100`。
 
 **carB 10.1.1.117（从机）** — 本机 roscore/smartGo 已开即可：
 
@@ -94,7 +94,7 @@ TRANSPORT=serial SERIAL_PORT=/dev/ttyUSB0 SERIAL_BAUD=9600 \
 | 环境变量 | 默认 | 说明 |
 |----------|------|------|
 | `SRC_ID` | 0 | 头机 carA |
-| `DESTS` | carA 脚本为 `10.1.1.117,10.1.1.118,10.1.1.119` | UDP 单播列表，可写 `ip:port` |
+| `DESTS` | carA 脚本为 `10.1.1.117` | UDP 单播列表，可写 `ip:port` |
 | `DEST_PORT` / `BIND_PORT` | 25100 | UDP 端口 |
 | `RATE_HZ` | 20 | UDP 建议 20；LoRa 建议 5 |
 | `ODOM_TOPIC` | `/odom` | 头机里程计 |

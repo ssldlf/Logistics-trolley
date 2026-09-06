@@ -2,6 +2,7 @@
 
 节点：`/yolo_detect`  
 车上目录：`/home/cotek/instruct-9407/yolo-detect/`  
+# imu 失效
 启动：`bash start_all.sh`（RealSense `align_depth:=true` + D435i IMU + 本节点）
 
 数据流：

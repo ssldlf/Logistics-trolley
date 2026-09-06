@@ -18,12 +18,6 @@ ARGS=(
   _a_max:="${A_MAX:-0.35}"
   _alpha_max:="${ALPHA_MAX:-1.0}"
   _v_leader_still_eps:="${V_LEADER_STILL_EPS:-0.02}"
-  _peer_stop:="${PEER_STOP:-true}"
-  _body_width_m:="${BODY_WIDTH_M:-0.416}"
-  _peer_stop_mult:="${PEER_STOP_MULT:-1.5}"
-  _peer_clear_margin_m:="${PEER_CLEAR_MARGIN_M:-0.15}"
-  _uwb_leader_id:="${UWB_LEADER_ID:-0}"
-  _uwb_peer_ids:="${UWB_PEER_IDS:-}"
   _tx_min_period:="${TX_MIN_PERIOD:-0.02}"
   _tx_max_period:="${TX_MAX_PERIOD:-0.5}"
 )

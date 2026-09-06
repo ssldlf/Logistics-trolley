@@ -1,0 +1,18 @@
+<launch>
+  <arg name="port_name" default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5725005164-if00"/>
+  <arg name="baud_rate" default="921600"/>
+  <arg name="frame_topic" default=""/>
+  <arg name="publish_pose" default="true"/>
+  <arg name="range_topic" default="uwb/ranges"/>
+  <arg name="pose_topic" default="uwb/pose"/>
+  <node pkg="nlink_parser" type="linktrack" name="linktrack_parser" output="screen">
+    <param name="port_name" value="$(arg port_name)"/>
+    <param name="baud_rate" value="$(arg baud_rate)"/>
+  </node>
+  <node pkg="uwb_distance" type="uwb_distance_node.py" name="uwb_distance_node" output="screen">
+    <param name="frame_topic" value="$(arg frame_topic)"/>
+    <param name="publish_pose" value="$(arg publish_pose)"/>
+    <param name="range_topic" value="$(arg range_topic)"/>
+    <param name="pose_topic" value="$(arg pose_topic)"/>
+  </node>
+</launch>

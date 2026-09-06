@@ -15,7 +15,7 @@ exec python3 "$ROOT/leader_tx_node.py" \
   _src_id:="${SRC_ID:-0}" \
   _rate_hz:="${RATE_HZ:-20}" \
   _transport:="${TRANSPORT:-udp}" \
-  _dests:="${DESTS:-10.1.1.117,10.1.1.118,10.1.1.119}" \
+  _dests:="${DESTS:-10.1.1.117,10.1.1.118}" \
   _dest_port:="${DEST_PORT:-25100}" \
   _odom_topic:="${ODOM_TOPIC:-/odom}" \
   _imu_topic:="${IMU_TOPIC:-}" \

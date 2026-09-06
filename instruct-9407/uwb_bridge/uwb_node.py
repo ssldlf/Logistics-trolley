@@ -105,11 +105,6 @@ class UwbNode:
             Float32,
             queue_size=20,
         )
-        self.pub_peers = rospy.Publisher(
-            str(rospy.get_param("~peers_topic", "/uwb/peers")),
-            String,
-            queue_size=20,
-        )
         self.pub_dbg = rospy.Publisher("/uwb/debug", String, queue_size=5)
         self._ok = 0
         self._drop = 0
@@ -124,23 +119,6 @@ class UwbNode:
         )
 
     def _publish(self, fr: RangeFrame) -> None:
-        nodes = [
-            {"id": int(n.node_id), "d": round(float(n.distance_m), 4)}
-            for n in fr.nodes
-            if self.min_r <= float(n.distance_m) <= self.max_r
-        ]
-        self.pub_peers.publish(
-            String(
-                data=json.dumps(
-                    {
-                        "local_id": int(fr.local_id),
-                        "remote_id": self.remote_id,
-                        "nodes": nodes,
-                    },
-                    ensure_ascii=False,
-                )
-            )
-        )
         dist = pick_distance(fr, self.remote_id)
         if dist is None or dist < self.min_r or dist > self.max_r:
             self._drop += 1
@@ -157,7 +135,10 @@ class UwbNode:
                             "remote_id": self.remote_id,
                             "distance_m": round(float(dist), 4),
                             "n_nodes": len(fr.nodes),
-                            "nodes": nodes,
+                            "nodes": [
+                                {"id": n.node_id, "d": round(n.distance_m, 3)}
+                                for n in fr.nodes
+                            ],
                             "ok": self._ok,
                             "drop": self._drop,
                             "volt": round(fr.voltage, 2),

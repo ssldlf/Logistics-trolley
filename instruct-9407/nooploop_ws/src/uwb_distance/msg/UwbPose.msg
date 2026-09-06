@@ -1,0 +1,9 @@
+Header header
+uint8 local_role
+uint8 local_id
+float32 voltage
+float32[3] pos_3d
+float32[3] eop_3d
+float32[3] vel_3d
+float32[3] angle_3d
+float32[4] quaternion

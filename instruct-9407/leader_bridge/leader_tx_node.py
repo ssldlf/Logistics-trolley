@@ -33,7 +33,7 @@ class LeaderTxNode:
         self.rate_hz = float(rospy.get_param("~rate_hz", 20.0))
         kind = str(rospy.get_param("~transport", "udp"))
         dest_port = int(rospy.get_param("~dest_port", 25100))
-        dest_spec = str(rospy.get_param("~dests", "10.1.1.117,10.1.1.118,10.1.1.119"))
+        dest_spec = str(rospy.get_param("~dests", "10.1.1.117,10.1.1.118"))
         dests = parse_dests(dest_spec, dest_port)
         if kind.strip().lower() == "udp" and not dests:
             raise rospy.ROSException("UDP 发送目标为空，请设 ~dests")

@@ -8,6 +8,25 @@ SSH：`ssh cotek@10.1.1.117`
 
 ---
 
+## cotek自身程序
+
+开启节点：
+/camera/realsense2_camera
+/camera/realsense2_camera_manager
+/rosout
+/teleop_keybord
+/tracer_base_node
+
+source /opt/ros/noetic/setup.bash
+source /home/cotek/cotek/cotek_ws/devel/setup.bash
+roslaunch tracer_bringup tracer_bridge.launch
+
+
+单独键盘:
+rosrun teleop_twist_keyboard teleop_twist_keyboard.py __name:=teleop_keybord
+
+
+
 ## 启动（四个终端）
 
 **终端 1 — 收头车短包 → `/leader/odom` `/leader/imu`**
@@ -38,13 +57,11 @@ bash ~/instruct-9407/formation_control/start_carB.sh
 
 开机不必完美摆初始角/距。头机停着时从机 **\(v=0\) 且 \(\omega=0\)**，不会因角度误差原地转。头机一开始走才允许转；从机自己的 \(v\) 被裁小（过近、转弯）仍可有 \(\omega\)。
 
-UWB（可选，另开终端；互撞也走这条串口）：
+UWB（可选，另开终端）：
 
 ```bash
 bash ~/instruct-9407/uwb_bridge/start_carB.sh
 ```
-
-DR_MODE0 下本机串口能看到到头机和其它从机的距离。EKF 只用到头机的 `/uwb/distance`；编队用 `/uwb/peers` 做从机互撞：距离小于 **1.5×Tracer Mini 车宽（0.416 m）≈ 0.624 m** 则停车。只有 A+B 时不会误停。C/E 怎么拷见 [PORT_CE.md](PORT_CE.md)。
 
 ---
 
@@ -60,8 +77,7 @@ rostopic echo /formation/debug -n1
 
 `relative_ekf` debug 里 `age_s.leader_odom` 不应是 `-1`。  
 `/formation/debug` 应有 `px/py`，且 `hold` 为 false。  
-头机停着时应 `leader_still=true` 且 `w`/`w_raw` 为 0；头机走起来后 `leader_still=false` 才允许转。  
-有其它从机 UWB 时：`/uwb/peers` 有 `id=2/3`；过近则 `peer_stop=true`。
+头机停着时应 `leader_still=true` 且 `w`/`w_raw` 为 0；头机走起来后 `leader_still=false` 才允许转。
 
 ---
 

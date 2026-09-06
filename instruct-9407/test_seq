@@ -1,0 +1,104 @@
+可以，**只测不动车**就按下面来。
+
+## 安全原则
+
+- **不要**设 `ENABLE_CMD=true`
+- **不要**单独发 `/cmd_vel`
+- 只跑：相机 → YOLO → 相对 EKF → 编队监控（只算误差、不发速度）
+
+---
+
+## 推荐测试顺序（3 个终端）
+
+**终端 1 — 相机 + 检测**
+
+```bash
+ssh cotek@10.1.1.117
+bash ~/instruct-9407/yolo-detect/start_all.sh
+```
+
+**终端 2 — 相对定位（不动车）**
+
+```bash
+ssh cotek@10.1.1.117
+# 有头机话题就带上；没有也能先测 YOLO+UWB
+export LEADER_ODOM_TOPIC=/leader/odom
+export LEADER_IMU_TOPIC=/leader/imu
+# export EGO_ODOM_TOPIC=/odom
+
+bash ~/instruct-9407/relative_ekf/start.sh
+```
+
+**终端 3 — 编队监控（默认不控车）**
+
+```bash
+ssh cotek@10.1.1.117
+export ROBOT_ID=follower1
+export DES_X=2.0
+export DES_Y=0.0
+# 不要 export ENABLE_CMD=true
+
+bash ~/instruct-9407/formation_control/start.sh
+```
+
+---
+
+## 看什么算「测通了」
+
+```bash
+# 2.1 检测在跑
+rostopic hz /yolo_detect/detections
+rostopic echo /yolo_detect/robot/distance -n1
+rostopic echo /yolo_detect/robot/valid -n1
+
+# 2.2 相对定位在跑
+rostopic echo /relative_ekf/pose -n1
+rostopic echo /relative_ekf/debug -n1
+
+# 2.3 编队误差在算（但不控车）
+rostopic echo /formation/error_ratio -n1
+rostopic echo /formation/tx_rate_hz -n1
+```
+
+| 现象 | 含义 |
+|------|------|
+| `detections` 有 Hz | YOLO 在推理 |
+| `distance` 有数 | 画面里检到 robot 且深度有效 |
+| `relative_ekf/pose` 有数 | 相对定位在工作 |
+| `formation/error_ratio` 有数 | 编队层在工作 |
+| `/cmd_vel` 无输出 | 正常，说明没控车 |
+
+---
+
+## 没头机、没 UWB 也能先测
+
+- **只测 YOLO**：终端 1 就够，看 `detections`、`distance`
+- **测相对 EKF**：至少要有 YOLO 或 UWB 之一；没有头机 odom 时，预测会弱一些，但**不会动车**
+- **测编队层**：需要 `/relative_ekf/pose` 先有数据
+
+---
+
+## 可选：无相机时用仿真传感器
+
+若只想验证 EKF 逻辑、不插 RealSense：
+
+```bash
+bash ~/instruct-9407/relative_ekf/start_sim.sh
+```
+
+这是假数据，适合看滤波节点是否正常，不是实车视觉测试。
+
+---
+
+## 自检（不动车、不启 ROS）
+
+```bash
+python3 ~/instruct-9407/relative_ekf/test_ekf.py
+python3 ~/instruct-9407/formation_control/test_offline.py
+```
+
+---
+
+**一句话**：只测就跑 `start_all.sh` + `relative_ekf/start.sh` + `formation_control/start.sh`，**保持 `ENABLE_CMD=false`（默认）**，只看话题，不让车动。
+
+需要的话我可以远程帮你在 `10.1.1.117` 上只启动检测和监控，并回报各话题是否有数据。

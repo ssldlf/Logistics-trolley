@@ -116,49 +116,6 @@ def test_formation_law() -> None:
     _check("限斜率不会一步拉满", s1.v < 0.15, f"v={s1.v:.3f}")
 
 
-def test_peer_stop() -> None:
-    from peer_stop import PeerStop, PeerStopConfig, TRACER_MINI_WIDTH_M
-
-    _check("Tracer Mini 车宽 416mm", abs(TRACER_MINI_WIDTH_M - 0.416) < 1e-9)
-    cfg = PeerStopConfig(enter_n=5, exit_n=8, ema_alpha=1.0, jump_m=5.0, stale_s=0.5)
-    ps = PeerStop(cfg)
-    stop_m = 1.5 * 0.416
-    _check("停距约 0.624m", abs(ps.stop_m - stop_m) < 1e-9)
-
-    st = None
-    for i in range(10):
-        st = ps.update([(0, 0.40)], now=i * 0.05)
-    _check("只到头机不停", st is not None and not st.blocked)
-
-    ps.reset()
-    st = ps.update([(2, 0.40)], now=0.0)
-    _check("单帧过近不停", not st.blocked)
-
-    for i in range(1, 8):
-        st = ps.update([(2, 0.40)], now=i * 0.05)
-    _check("连帧过近才停", st.blocked and st.reason_id == 2)
-
-    for i in range(8, 12):
-        st = ps.update([(2, 0.70)], now=i * 0.05)
-    _check("刚过停线仍滞回", st.blocked)
-
-    for i in range(12, 30):
-        st = ps.update([(2, 1.20)], now=i * 0.05)
-    _check("拉开后解除", not st.blocked)
-
-    jump = PeerStop(PeerStopConfig(enter_n=3, ema_alpha=1.0, jump_m=0.5, stale_s=0.5))
-    jump.update([(2, 1.50)], now=0.0)
-    st = jump.update([(2, 0.30)], now=0.05)
-    _check("远距离单帧塌缩当野值", not st.blocked)
-
-    ps.reset()
-    for i in range(8):
-        st = ps.update([(2, 0.40)], now=i * 0.05)
-    _check("过近已锁", st.blocked)
-    st = ps.update([], now=8 * 0.05 + 0.6)
-    _check("UWB 丢失超时解除", not st.blocked)
-
-
 def main() -> int:
     print("方案提纲 本地自检")
     for fn in (
@@ -167,7 +124,6 @@ def main() -> int:
         test_event_trigger,
         test_adaptive_ekf,
         test_formation_law,
-        test_peer_stop,
     ):
         print(f"\n[{fn.__name__}]")
         fn()

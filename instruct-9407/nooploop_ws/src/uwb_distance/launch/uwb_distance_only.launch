@@ -1,0 +1,12 @@
+<launch>
+  <arg name="frame_topic" default=""/>
+  <arg name="publish_pose" default="true"/>
+  <arg name="range_topic" default="uwb/ranges"/>
+  <arg name="pose_topic" default="uwb/pose"/>
+  <node pkg="uwb_distance" type="uwb_distance_node.py" name="uwb_distance_node" output="screen">
+    <param name="frame_topic" value="$(arg frame_topic)"/>
+    <param name="publish_pose" value="$(arg publish_pose)"/>
+    <param name="range_topic" value="$(arg range_topic)"/>
+    <param name="pose_topic" value="$(arg pose_topic)"/>
+  </node>
+</launch>

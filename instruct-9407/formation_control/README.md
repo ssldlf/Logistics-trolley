@@ -62,16 +62,6 @@ python code\scripts\remote_estop.py
 
 丢定位超过 1 s 会把速度限斜率收到 0。
 
-## 从机 UWB 互撞停车
-
-Tracer Mini 手册车宽 **416 mm**。从机之间 UWB 距离（忽略头机 ID=0）滤波后连续低于 **1.5×车宽 ≈ 0.624 m** 则 `/cmd_vel` 置零。
-
-噪声对策：EMA、连 5 帧才停、拉开到停距 +0.15 m 且连 10 帧才恢复、单帧跳变 >1 m 当野值丢掉。现在只有 A+B 时帧里没有其它从机，**不会误停**。C/E 进网后自动生效。
-
-`/formation/debug` 看 `peer_stop`、`peer_id`、`peer_d`。关：`PEER_STOP=false`。
-
-C/E 怎么拷：见仓库 [PORT_CE.md](../../PORT_CE.md)。
-
 ## 控制律
 
 - \(v = v_L\cos\psi + k_x(p_x - p_{x,\mathrm{des}})\)
